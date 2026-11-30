@@ -14,6 +14,14 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.zevoryn.inventory.product.application.command.UpdateProductCommand;
+
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.mockito.BDDMockito.willThrow;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
@@ -145,6 +153,94 @@ class ProductControllerTest {
                 .willThrow(new ProductNotFoundException(unknownProductId));
 
         mockMvc.perform(get("/api/products/{productId}", unknownProductId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+    }
+
+    @Test
+    void shouldUpdateProduct() throws Exception {
+
+        Product product = new Product(
+                "IPHONE-16",
+                "iPhone 16",
+                "Latest iPhone model",
+                new BigDecimal("79999.99")
+        );
+
+        product.updateDetails(
+                "iPhone 16 Pro",
+                "Updated iPhone model",
+                new BigDecimal("89999.99")
+        );
+
+        given(productService.updateProduct(
+                eq(product.getId()),
+                any(UpdateProductCommand.class)
+        )).willReturn(product);
+
+        mockMvc.perform(put("/api/products/{productId}", product.getId())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "iPhone 16 Pro",
+                              "description": "Updated iPhone model",
+                              "unitPrice": 89999.99
+                            }
+                            """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(product.getId().toString()))
+                .andExpect(jsonPath("$.name").value("iPhone 16 Pro"))
+                .andExpect(jsonPath("$.description").value("Updated iPhone model"))
+                .andExpect(jsonPath("$.unitPrice").value(89999.99));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenUpdatingProductDoesNotExist() throws Exception {
+
+        UUID unknownProductId = UUID.randomUUID();
+
+        given(productService.updateProduct(
+                eq(unknownProductId),
+                any(UpdateProductCommand.class)
+        )).willThrow(new ProductNotFoundException(unknownProductId));
+
+        mockMvc.perform(put("/api/products/{productId}", unknownProductId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {
+                              "name": "Updated Product",
+                              "description": "Updated description",
+                              "unitPrice": 500.00
+                            }
+                            """))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
+    }
+
+    @Test
+    void shouldDeactivateProduct() throws Exception {
+
+        UUID productId = UUID.randomUUID();
+
+        mockMvc.perform(patch("/api/products/{productId}/deactivate", productId))
+                .andExpect(status().isNoContent());
+
+        verify(productService).deactivateProduct(productId);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenDeactivatingProductDoesNotExist() throws Exception {
+
+        UUID unknownProductId = UUID.randomUUID();
+
+        willThrow(new ProductNotFoundException(unknownProductId))
+                .given(productService)
+                .deactivateProduct(unknownProductId);
+
+        mockMvc.perform(patch(
+                        "/api/products/{productId}/deactivate",
+                        unknownProductId
+                ))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
     }

@@ -3,6 +3,8 @@ package com.zevoryn.inventory.product.application;
 import com.zevoryn.inventory.product.application.command.CreateProductCommand;
 import com.zevoryn.inventory.product.domain.Product;
 import com.zevoryn.inventory.product.domain.ProductStatus;
+import com.zevoryn.inventory.product.application.command.UpdateProductCommand;
+import com.zevoryn.inventory.product.domain.exception.InvalidProductException;
 import com.zevoryn.inventory.product.domain.exception.DuplicateSkuException;
 import com.zevoryn.inventory.product.domain.exception.ProductNotFoundException;
 import com.zevoryn.inventory.product.infrastructure.persistence.InMemoryProductRepository;
@@ -85,6 +87,124 @@ class ProductServiceTest {
         assertThrows(
                 ProductNotFoundException.class,
                 () -> productService.getProductById(unknownProductId)
+        );
+    }
+
+    @Test
+    void shouldUpdateProduct() {
+
+        Product product = productService.createProduct(
+                new CreateProductCommand(
+                        "IPHONE-16",
+                        "iPhone 16",
+                        "Latest iPhone",
+                        new BigDecimal("79999.99")
+                )
+        );
+
+        Product updatedProduct = productService.updateProduct(
+                product.getId(),
+                new UpdateProductCommand(
+                        "iPhone 16 Pro",
+                        "Updated iPhone",
+                        new BigDecimal("89999.99")
+                )
+        );
+
+        assertEquals("iPhone 16 Pro", updatedProduct.getName());
+        assertEquals("Updated iPhone", updatedProduct.getDescription());
+        assertEquals(
+                new BigDecimal("89999.99"),
+                updatedProduct.getUnitPrice()
+        );
+    }
+
+    @Test
+    void shouldThrowExceptionWhenUpdatingNonExistingProduct() {
+
+        UUID unknownProductId = UUID.randomUUID();
+
+        assertThrows(
+                ProductNotFoundException.class,
+                () -> productService.updateProduct(
+                        unknownProductId,
+                        new UpdateProductCommand(
+                                "Updated Product",
+                                "Description",
+                                new BigDecimal("500.00")
+                        )
+                )
+        );
+    }
+
+    @Test
+    void shouldRejectInvalidProductDetailsDuringUpdate() {
+
+        Product product = productService.createProduct(
+                new CreateProductCommand(
+                        "IPHONE-16",
+                        "iPhone 16",
+                        null,
+                        new BigDecimal("79999.99")
+                )
+        );
+
+        assertThrows(
+                InvalidProductException.class,
+                () -> productService.updateProduct(
+                        product.getId(),
+                        new UpdateProductCommand(
+                                "",
+                                "Description",
+                                new BigDecimal("500.00")
+                        )
+                )
+        );
+    }
+
+    @Test
+    void shouldDeactivateProduct() {
+
+        Product product = productService.createProduct(
+                new CreateProductCommand(
+                        "IPHONE-16",
+                        "iPhone 16",
+                        null,
+                        new BigDecimal("79999.99")
+                )
+        );
+
+        productService.deactivateProduct(product.getId());
+
+        assertEquals(ProductStatus.INACTIVE, product.getStatus());
+    }
+
+    @Test
+    void shouldKeepProductInactiveWhenAlreadyDeactivated() {
+
+        Product product = productService.createProduct(
+                new CreateProductCommand(
+                        "IPHONE-16",
+                        "iPhone 16",
+                        null,
+                        new BigDecimal("79999.99")
+                )
+        );
+
+        productService.deactivateProduct(product.getId());
+        productService.deactivateProduct(product.getId());
+
+        assertEquals(ProductStatus.INACTIVE, product.getStatus());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenDeactivatingNonExistingProduct() {
+
+        UUID unknownProductId = UUID.randomUUID();
+
+        assertThrows(
+                ProductNotFoundException.class,
+                () -> productService.deactivateProduct(unknownProductId)
         );
     }
 }
