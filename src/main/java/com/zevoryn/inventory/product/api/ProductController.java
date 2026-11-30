@@ -2,8 +2,10 @@ package com.zevoryn.inventory.product.api;
 
 import com.zevoryn.inventory.product.api.dto.CreateProductRequest;
 import com.zevoryn.inventory.product.api.dto.ProductResponse;
+import com.zevoryn.inventory.product.api.dto.UpdateProductRequest;
 import com.zevoryn.inventory.product.application.ProductService;
 import com.zevoryn.inventory.product.application.command.CreateProductCommand;
+import com.zevoryn.inventory.product.application.command.UpdateProductCommand;
 import com.zevoryn.inventory.product.domain.Product;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -57,4 +59,31 @@ public class ProductController {
                 productService.getProductById(productId)
         );
     }
+
+    @PutMapping("/{productId}")
+    public ProductResponse updateProduct(
+            @PathVariable UUID productId,
+            @Valid @RequestBody UpdateProductRequest request
+    ) {
+        Product updatedProduct = productService.updateProduct(
+                productId,
+                new UpdateProductCommand(
+                        request.name(),
+                        request.description(),
+                        request.unitPrice()
+                )
+        );
+
+        return ProductResponse.from(updatedProduct);
+    }
+
+    @PatchMapping("/{productId}/deactivate")
+    public ResponseEntity<Void> deactivateProduct(
+            @PathVariable UUID productId
+    ) {
+        productService.deactivateProduct(productId);
+
+        return ResponseEntity.noContent().build();
+    }
+
 }

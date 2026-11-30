@@ -102,6 +102,32 @@ public class Product {
         }
     }
 
+    public void updateDetails(
+            String name,
+            String description,
+            BigDecimal unitPrice
+    ) {
+        validateName(name);
+        validateDescription(description);
+        validateUnitPrice(unitPrice);
+
+        this.name = name.trim();
+        this.description = description == null || description.isBlank()
+                ? null
+                : description.trim();
+        this.unitPrice = unitPrice;
+    }
+
+
+    public void deactivate() {
+        if (this.status == ProductStatus.INACTIVE) {
+            return;
+        }
+
+        this.status = ProductStatus.INACTIVE;
+    }
+
+
     public UUID getId() {
         return id;
     }
