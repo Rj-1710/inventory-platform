@@ -4,11 +4,13 @@ import com.zevoryn.inventory.product.application.command.CreateProductCommand;
 import com.zevoryn.inventory.product.domain.Product;
 import com.zevoryn.inventory.product.domain.ProductStatus;
 import com.zevoryn.inventory.product.domain.exception.DuplicateSkuException;
+import com.zevoryn.inventory.product.domain.exception.ProductNotFoundException;
 import com.zevoryn.inventory.product.infrastructure.persistence.InMemoryProductRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -55,6 +57,34 @@ class ProductServiceTest {
         assertThrows(
                 DuplicateSkuException.class,
                 () -> productService.createProduct(command)
+        );
+    }
+
+    @Test
+    void shouldReturnProductById() {
+        Product createdProduct = productService.createProduct(
+                new CreateProductCommand(
+                        "MACBOOK-PRO-M4",
+                        "MacBook Pro M4",
+                        null,
+                        new BigDecimal("169900.00")
+                )
+        );
+
+        Product foundProduct = productService.getProductById(
+                createdProduct.getId()
+        );
+
+        assertEquals(createdProduct.getId(), foundProduct.getId());
+    }
+
+    @Test
+    void shouldThrowExceptionWhenProductDoesNotExist() {
+        UUID unknownProductId = UUID.randomUUID();
+
+        assertThrows(
+                ProductNotFoundException.class,
+                () -> productService.getProductById(unknownProductId)
         );
     }
 }
