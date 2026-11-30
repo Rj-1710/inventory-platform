@@ -4,9 +4,7 @@ import com.zevoryn.inventory.product.domain.Product;
 import com.zevoryn.inventory.product.domain.ProductRepository;
 import com.zevoryn.inventory.product.domain.exception.DuplicateSkuException;
 
-import java.util.Comparator;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 
@@ -33,5 +31,12 @@ public class InMemoryProductRepository implements ProductRepository {
         return productsBySku.values().stream()
                 .sorted(Comparator.comparing(Product::getCreatedAt).reversed())
                 .toList();
+    }
+
+    @Override
+    public Optional<Product> findById(UUID id) {
+        return productsBySku.values().stream()
+                .filter(product -> product.getId().equals(id))
+                .findFirst();
     }
 }

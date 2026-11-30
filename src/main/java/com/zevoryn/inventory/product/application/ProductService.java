@@ -3,9 +3,11 @@ package com.zevoryn.inventory.product.application;
 import com.zevoryn.inventory.product.application.command.CreateProductCommand;
 import com.zevoryn.inventory.product.domain.Product;
 import com.zevoryn.inventory.product.domain.ProductRepository;
+import com.zevoryn.inventory.product.domain.exception.ProductNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class ProductService {
@@ -29,5 +31,10 @@ public class ProductService {
 
     public List<Product> listProducts() {
         return productRepository.findAll();
+    }
+
+    public Product getProductById(UUID productId) {
+        return productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException(productId));
     }
 }

@@ -5,6 +5,7 @@ import com.zevoryn.inventory.product.application.ProductService;
 import com.zevoryn.inventory.product.application.command.CreateProductCommand;
 import com.zevoryn.inventory.product.domain.Product;
 import com.zevoryn.inventory.product.domain.exception.DuplicateSkuException;
+import com.zevoryn.inventory.product.domain.exception.ProductNotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -15,6 +16,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
@@ -115,5 +117,35 @@ class ProductControllerTest {
                 .andExpect(jsonPath("$[0].sku").value("MACBOOK-PRO-M4"))
                 .andExpect(jsonPath("$[0].name").value("MacBook Pro M4"))
                 .andExpect(jsonPath("$[0].status").value("ACTIVE"));
+    }
+
+    @Test
+    void shouldReturnProductById() throws Exception {
+        Product product = new Product(
+                "MACBOOK-PRO-M4",
+                "MacBook Pro M4",
+                null,
+                new BigDecimal("169900.00")
+        );
+
+        given(productService.getProductById(product.getId()))
+                .willReturn(product);
+
+        mockMvc.perform(get("/api/products/{productId}", product.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(product.getId().toString()))
+                .andExpect(jsonPath("$.sku").value("MACBOOK-PRO-M4"));
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenProductDoesNotExist() throws Exception {
+        UUID unknownProductId = UUID.randomUUID();
+
+        given(productService.getProductById(unknownProductId))
+                .willThrow(new ProductNotFoundException(unknownProductId));
+
+        mockMvc.perform(get("/api/products/{productId}", unknownProductId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("PRODUCT_NOT_FOUND"));
     }
 }

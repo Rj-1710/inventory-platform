@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/products")
@@ -46,5 +47,14 @@ public class ProductController {
                 .stream()
                 .map(ProductResponse::from)
                 .toList();
+    }
+
+    @GetMapping("/{productId}")
+    public ProductResponse getProductById(
+            @PathVariable UUID productId
+    ) {
+        return ProductResponse.from(
+                productService.getProductById(productId)
+        );
     }
 }
